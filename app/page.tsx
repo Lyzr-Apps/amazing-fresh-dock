@@ -98,11 +98,11 @@ export default function ChatApp() {
         }),
       })
 
-      const data: AgentResponse = await response.json()
+      const data = await response.json()
 
       setIsTyping(false)
 
-      if (!response.ok || !data.success) {
+      if (!response.ok) {
         setError('Failed to get response from agent')
         setMessages(prev => [
           ...prev,
@@ -117,10 +117,24 @@ export default function ChatApp() {
         return
       }
 
+      // Extract the response text - handle both direct response and nested response object
+      let responseText = ''
+      if (typeof data.response === 'string') {
+        responseText = data.response
+      } else if (typeof data.response === 'object' && data.response !== null && 'response' in data.response) {
+        responseText = data.response.response
+      } else if (data.response) {
+        responseText = JSON.stringify(data.response)
+      }
+
+      if (!responseText) {
+        responseText = 'I could not generate a response.'
+      }
+
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: 'bot',
-        content: data.response || 'I could not generate a response.',
+        content: responseText,
         timestamp: Date.now(),
       }
 
